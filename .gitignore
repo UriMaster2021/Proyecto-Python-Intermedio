@@ -1,0 +1,13 @@
+# Entorno virtual (cada uno lo crea con: python -m venv .venv)
+.venv/
+
+# Archivos compilados de Python
+__pycache__/
+*.pyc
+
+# Base de datos SQLite (se crea sola al levantar el servidor, con el seed)
+*.db
+
+# Archivos de trabajo locales (no forman parte de la entrega)
+CLAUDE.md
+.claude/
