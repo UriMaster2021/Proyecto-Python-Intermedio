@@ -99,7 +99,7 @@ TPI/
 |---|---|---|
 | `socios` | Entidad A | `id`, `dni` (UNIQUE), `nombre`, `email`, `estado` (`activo`/`inactivo`) |
 | `clases` | Entidad B | `id`, `nombre`, `instructor`, `dia`, `hora`, `precio` (≥ 0), `cupo` (≥ 0); UNIQUE(`nombre`, `dia`, `hora`) |
-| `inscripciones` | Cabecera | `id`, `socio_id` (FK), `fecha`, `total` |
+| `inscripciones` | Cabecera | `id`, `socio_id` (FK), `fecha`, `total` | estado (confirmada/anulada)
 | `detalle_inscripcion` | Detalle | `id`, `inscripcion_id` (FK, ON DELETE CASCADE), `clase_id` (FK), `cantidad` (> 0), `precio_unitario`; UNIQUE(`inscripcion_id`, `clase_id`) |
 
 Integridad: `PRAGMA foreign_keys = ON` en cada conexión, restricciones `CHECK` y `UNIQUE` en la base, y validación previa con Pydantic.
@@ -110,6 +110,7 @@ Integridad: `PRAGMA foreign_keys = ON` en cada conexión, restricciones `CHECK` 
 2. No se pueden reservar más lugares que el **cupo disponible**. El cupo se valida y descuenta **dentro de la misma transacción** que crea la cabecera y el detalle → `400` y **rollback**.
 3. Máximo **2 lugares por clase** en cada inscripción (socio + invitado) → `400`.
 4. La misma clase **no puede repetirse** en una inscripción → `400`.
+5. Una inscripción se puede **anular** una sola vez; al anularla se **devuelven los cupos** en la misma transacción → 400 si ya estaba anulada.
 
 **Atomicidad:** la inscripción se procesa con una sola conexión, dentro de un `try...except`. Si cualquier paso falla, `conn.rollback()` deshace todo: no queda una cabecera sin detalle ni un cupo descontado a medias. Si todo sale bien, un único `commit` confirma todo junto.
 
@@ -130,6 +131,7 @@ Integridad: `PRAGMA foreign_keys = ON` en cada conexión, restricciones `CHECK` 
 | GET | `/inscripciones` | Historial (cabeceras) | 200 |
 | GET | `/inscripciones/{id}` | Inscripción con su detalle | 200 / 404 |
 | POST | `/inscripciones` | **Crear inscripción** (transacción) | 201 / 400 / 404 |
+| PATCH | /inscripciones/{id}/anular | Anular inscripción y devolver cupos (transacción) | 200 / 400 / 404 |
 
 Los errores de validación de datos se devuelven como `400` (no `422`), con el formato `{"detail": "mensaje"}`.
 

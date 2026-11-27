@@ -87,3 +87,10 @@ def descontar_cupo(conn: sqlite3.Connection, clase_id: int, cantidad: int) -> bo
         (cantidad, clase_id, cantidad),
     )
     return cursor.rowcount == 1
+
+def devolver_cupo(conn: sqlite3.Connection, clase_id: int, cantidad: int) -> None:
+    """Suma `cantidad` lugares al cupo (se usa al anular una inscripción)."""
+    conn.execute(
+        "UPDATE clases SET cupo = cupo + ? WHERE id = ?",
+        (cantidad, clase_id),
+    )

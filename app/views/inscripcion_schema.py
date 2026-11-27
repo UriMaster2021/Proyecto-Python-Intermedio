@@ -60,6 +60,7 @@ class InscripcionOut(BaseModel):
     id: int
     fecha: str
     total: float
+    estado: str
     socio_id: int
     socio_dni: str
     socio_nombre: str

@@ -137,3 +137,41 @@ def obtener_inscripcion(inscripcion_id: int) -> dict:
         return cabecera
     finally:
         conn.close()
+
+def anular_inscripcion(inscripcion_id: int) -> dict:
+    """Regla 5: anula una inscripción y DEVUELVE los cupos, todo en UNA transacción.
+
+    Es la operación inversa a crear_inscripcion: o se devuelven todos los
+    cupos Y se marca la cabecera como anulada, o no cambia nada (rollback).
+    No se borra nada: la inscripción queda en el historial como 'anulada'.
+    """
+    conn = get_connection()
+    try:
+        cabecera = inscripcion_model.obtener_por_id(conn, inscripcion_id)
+        if cabecera is None:
+            raise HTTPException(status_code=404,
+                                detail=f"No existe la inscripción con ID {inscripcion_id}.")
+
+        # marcar_anulada solo actualiza si estaba 'confirmada' (evita anular dos veces)
+        if not inscripcion_model.marcar_anulada(conn, inscripcion_id):
+            raise HTTPException(status_code=400,
+                                detail=f"La inscripción N° {inscripcion_id} ya está anulada.")
+
+        # Devolvemos a cada clase los lugares que había tomado esta inscripción
+        for item in inscripcion_model.obtener_detalle(conn, inscripcion_id):
+            clase_model.devolver_cupo(conn, item["clase_id"], item["cantidad"])
+
+        conn.commit()
+
+        cabecera = inscripcion_model.obtener_por_id(conn, inscripcion_id)
+        cabecera["items"] = inscripcion_model.obtener_detalle(conn, inscripcion_id)
+        return cabecera
+
+    except HTTPException:
+        conn.rollback()
+        raise
+    except sqlite3.Error as error:
+        conn.rollback()
+        raise HTTPException(status_code=400, detail=f"No se pudo anular: {error}")
+    finally:
+        conn.close()

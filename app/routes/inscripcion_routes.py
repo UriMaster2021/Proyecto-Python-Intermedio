@@ -29,3 +29,8 @@ def obtener_inscripcion(inscripcion_id: int):
 def crear_inscripcion(datos: InscripcionCreate):
     """Crea cabecera + detalle y descuenta cupos en UNA transacción (rollback ante error)."""
     return inscripcion_controller.crear_inscripcion(datos)
+
+@router.patch("/{inscripcion_id}/anular", response_model=InscripcionDetalladaOut)
+def anular_inscripcion(inscripcion_id: int):
+    """Anula la inscripción y devuelve los cupos en UNA transacción (rollback ante error)."""
+    return inscripcion_controller.anular_inscripcion(inscripcion_id)

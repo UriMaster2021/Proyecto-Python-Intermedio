@@ -63,6 +63,8 @@ def post(ruta: str, datos: dict):
 def put(ruta: str, datos: dict):
     return _request("PUT", ruta, json=datos)
 
+def patch(ruta: str, datos: dict | None = None):
+    return _request("PATCH", ruta, json=datos)
 
 def servidor_disponible() -> bool:
     """True si la API responde. Se usa para el indicador de conexión de la barra lateral."""

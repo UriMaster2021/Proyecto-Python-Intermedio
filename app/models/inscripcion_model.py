@@ -48,13 +48,21 @@ def actualizar_total(conn: sqlite3.Connection, inscripcion_id: int, total: float
         (total, inscripcion_id),
     )
 
+def marcar_anulada(conn: sqlite3.Connection, inscripcion_id: int) -> bool:
+    """Pasa la inscripción a 'anulada'. Devuelve False si ya estaba anulada.
+    La condición `AND estado = 'confirmada'` evita anular dos veces la misma."""
+    cursor = conn.execute(
+        "UPDATE inscripciones SET estado = 'anulada' WHERE id = ? AND estado = 'confirmada'",
+        (inscripcion_id,),
+    )
+    return cursor.rowcount == 1
 
 # ---------------------------------------------------------------- lectura
 
 def listar(conn: sqlite3.Connection) -> list[dict]:
     """Historial de inscripciones (más nuevas primero), con datos del socio (JOIN)."""
     filas = conn.execute(
-        """SELECT i.id, i.fecha, i.total,
+        """SELECT i.id, i.fecha, i.total, i.estado,
                   s.id AS socio_id, s.dni AS socio_dni, s.nombre AS socio_nombre
            FROM inscripciones i
            JOIN socios s ON s.id = i.socio_id
@@ -66,7 +74,7 @@ def listar(conn: sqlite3.Connection) -> list[dict]:
 def obtener_por_id(conn: sqlite3.Connection, inscripcion_id: int) -> dict | None:
     """Cabecera de una inscripción con datos del socio. None si no existe."""
     fila = conn.execute(
-        """SELECT i.id, i.fecha, i.total,
+        """SELECT i.id, i.fecha, i.total, i.estado,
                   s.id AS socio_id, s.dni AS socio_dni, s.nombre AS socio_nombre
            FROM inscripciones i
            JOIN socios s ON s.id = i.socio_id

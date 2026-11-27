@@ -71,6 +71,8 @@ CREATE TABLE IF NOT EXISTS inscripciones (
     socio_id  INTEGER NOT NULL,
     fecha     TEXT    NOT NULL DEFAULT (datetime('now', 'localtime')),
     total     REAL    NOT NULL DEFAULT 0 CHECK (total >= 0),
+    estado    TEXT    NOT NULL DEFAULT 'confirmada'
+              CHECK (estado IN ('confirmada', 'anulada')),
     FOREIGN KEY (socio_id) REFERENCES socios(id)
 );
 
@@ -124,10 +126,10 @@ def _seed(conn: sqlite3.Connection) -> None:
 def _verificar_esquema(conn: sqlite3.Connection) -> None:
     """CREATE TABLE IF NOT EXISTS no modifica tablas que ya existen. Si la base
     se creó con una versión anterior (clases sin dia/hora), avisamos claro."""
-    columnas = {fila["name"] for fila in conn.execute("PRAGMA table_info(clases)")}
-    if columnas and not {"dia", "hora"} <= columnas:
+    columnas = {fila["name"] for fila in conn.execute("PRAGMA table_info(inscripciones)")}
+    if columnas and "estado" not in columnas:
         raise RuntimeError(
-            f"La base {DB_PATH.name} tiene un esquema viejo (clases sin dia/hora). "
+            f"La base {DB_PATH.name} tiene un esquema viejo (inscripciones sin estado). "
             "Borrá ese archivo y volvé a iniciar: se recrea solo con los datos de prueba."
         )
 

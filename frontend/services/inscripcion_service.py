@@ -19,3 +19,7 @@ def obtener(inscripcion_id: int) -> dict:
 def crear(socio_id: int, items: list[dict]) -> dict:
     """items = [{"clase_id": 4, "cantidad": 2}, ...]. Precios y total los calcula el backend."""
     return api_client.post("/inscripciones", {"socio_id": socio_id, "items": items})
+
+def anular(inscripcion_id: int) -> dict:
+    """Anula la inscripción: el backend devuelve los cupos en una transacción."""
+    return api_client.patch(f"/inscripciones/{inscripcion_id}/anular")
